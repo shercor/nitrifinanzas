@@ -1,58 +1,170 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 🥗 Nutrición
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+App web personal para llevar el control de la dieta: **productos** (alimentos) con
+sus macros y precio, y **comidas** (platos) que agrupan productos con la cantidad
+consumida. A partir de eso se calculan automáticamente, por producto y por comida,
+las **calorías, proteínas y el costo**.
 
-## About Laravel
+Incluye además una **planificación semanal** en formato calendario, con
+arrastrar y soltar, para organizar qué comida va en cada momento del día
+(desayuno, colaciones, almuerzo y cena) a lo largo de la semana.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Índice
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- [Características](#características)
+- [Stack](#stack)
+- [Requisitos previos](#requisitos-previos)
+- [Instalación](#instalación)
+- [Uso diario](#uso-diario)
+- [Tests](#tests)
+- [Estructura del proyecto](#estructura-del-proyecto)
+- [Convenciones](#convenciones)
+- [Puertos](#puertos)
+- [Roadmap](#roadmap)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Características
 
-## Learning Laravel
+- 📦 **Productos** — alimentos con macros por porción (calorías, proteínas,
+  carbohidratos, grasas), precio de compra, categoría, unidad de medida, imagen y
+  link de referencia opcionales.
+- 🍽️ **Comidas** — platos reutilizables ("Arroz con pollo") que agrupan productos
+  con la cantidad usada de cada uno; el costo y los macros del plato se calculan
+  solos.
+- 📅 **Planificación semanal** — grilla de 7 días x 5 momentos del día
+  (desayuno, colación AM, almuerzo, colación PM, cena) donde se asignan comidas
+  por drag & drop (o tocando, en móvil). Un mismo plato puede repetirse en
+  distintos días sin duplicar datos.
+- 💰 **Cálculo automático de costos y macros**, sin datos duplicados ni
+  desincronizados: todo se deriva por *accessors*, nunca se persiste un total.
+- 🇨🇱 Pensado para Chile: moneda CLP sin decimales, locale `es` y timezone
+  `America/Santiago`.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Stack
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- [Laravel 13](https://laravel.com) + [Filament v5](https://filamentphp.com) (panel
+  de administración).
+- PHP 8.5, base de datos MariaDB 11.
+- [Laravel Sail](https://laravel.com/docs/sail) (Docker) para desarrollo local.
+- PHPUnit para tests.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Requisitos previos
 
-## Agentic Development
+- [Docker](https://www.docker.com/) y Docker Compose.
+- No se necesita PHP ni Composer instalados localmente: todo corre dentro de los
+  contenedores de Sail.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Instalación
 
 ```bash
-composer require laravel/boost --dev
+# 1. Clonar el repo
+git clone git@github.com:shercor/nitrifinanzas.git
+cd nitrifinanzas
 
-php artisan boost:install
+# 2. Copiar el archivo de entorno y generar la app key
+cp .env.example .env
+
+# 3. Instalar dependencias de PHP (usando la imagen de Composer, sin PHP local)
+docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/html \
+  composer install --ignore-platform-reqs
+
+# 4. Levantar los contenedores
+export WWWUSER=$(id -u) WWWGROUP=$(id -g)
+./vendor/bin/sail up -d
+
+# 5. Generar la app key
+./vendor/bin/sail artisan key:generate
+
+# 6. Migrar y poblar la base de datos (crea el usuario admin y productos de ejemplo)
+./vendor/bin/sail artisan migrate --seed
+
+# 7. Enlazar el storage público (para las imágenes de productos)
+./vendor/bin/sail artisan storage:link
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Listo. La app queda disponible en **http://localhost:8080/admin**.
 
-## Contributing
+**Login por defecto:**
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Campo    | Valor                    |
+|----------|---------------------------|
+| Email    | `admin@nutricion.test`   |
+| Password | `password`               |
 
-## Code of Conduct
+> App de un solo usuario: no hay registro público ni multi-tenancy.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Uso diario
 
-## Security Vulnerabilities
+```bash
+# Levantar el proyecto
+export WWWUSER=$(id -u) WWWGROUP=$(id -g)
+./vendor/bin/sail up -d
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# Apagar
+./vendor/bin/sail down
 
-## License
+# Ejecutar artisan / composer dentro del contenedor
+./vendor/bin/sail artisan <comando>
+./vendor/bin/sail composer <comando>
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+# Ver logs
+./vendor/bin/sail logs -f
+```
+
+## Tests
+
+```bash
+./vendor/bin/sail artisan test
+```
+
+Cubren los cálculos de macros/costo (`CalculosTest`), la planificación semanal
+(`PlanSemanalTest`) y un humo del panel de Filament (`AdminPanelTest`).
+
+## Estructura del proyecto
+
+```
+app/
+├── Filament/
+│   ├── Pages/PlanificacionSemanal.php     # Página del calendario semanal (Livewire)
+│   └── Resources/
+│       ├── Productos/                     # CRUD de productos (Form/Table/Pages)
+│       └── Comidas/                       # CRUD de comidas + relación con productos
+├── Models/
+│   ├── Producto.php
+│   ├── Comida.php
+│   ├── DetalleComida.php                  # Pivote: producto + cantidad dentro de una comida
+│   └── PlanComida.php                     # Asigna una comida a una fecha + slot del día
+resources/views/filament/pages/            # Vista + CSS del calendario semanal
+database/
+├── migrations/
+└── seeders/                               # Seeders idempotentes (usuario admin, productos, comidas)
+tests/Feature/
+```
+
+## Convenciones
+
+- Nombres de tablas, columnas y modelos **en español**
+  (`productos`, `comidas`, `detalle_comidas`, `plan_comidas`).
+- Precio y macros se guardan por unidad de compra/porción; los totales
+  (calorías, proteínas, costo) se **calculan al vuelo**, nunca se persisten.
+- Los 5 momentos del día están centralizados en `PlanComida::SLOTS`, y la regla
+  de un casillero por combinación fecha+slot la garantiza un índice único en la
+  base de datos.
+
+Ver [`CLAUDE.md`](CLAUDE.md) para el detalle completo de las decisiones de diseño.
+
+## Puertos
+
+Personalizados en `.env` para no chocar con otros proyectos corriendo en Docker
+en la misma máquina. Si no hay conflicto, se pueden volver a los valores por
+defecto de Sail.
+
+| Servicio | Variable            | Host  | Contenedor |
+|----------|---------------------|-------|------------|
+| App      | `APP_PORT`          | 8080  | 80         |
+| MariaDB  | `FORWARD_DB_PORT`   | 3310  | 3306       |
+| Vite     | `VITE_PORT`         | 5175  | 5175       |
+
+## Roadmap
+
+- [ ] Widget de resumen semanal en el dashboard (gasto y calorías/proteínas de la semana).
+- [ ] Gasto por categoría de producto.
