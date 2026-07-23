@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Comidas\Schemas;
 
 use App\Models\Comida;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -14,16 +13,19 @@ class ComidaForm
     {
         return $schema
             ->components([
-                DatePicker::make('fecha')
-                    ->label('Fecha')
-                    ->default(now())
-                    ->required(),
+                TextInput::make('nombre')
+                    ->label('Nombre del plato')
+                    ->placeholder('Ej. Arroz con pollo')
+                    ->required()
+                    ->maxLength(255),
 
+                // La fecha no vive aquí: el plato se asigna a días desde el plan semanal.
                 Select::make('tipo')
-                    ->label('Tipo')
+                    ->label('Momento sugerido')
+                    ->helperText('Opcional. Solo ayuda a filtrar al armar el plan semanal.')
                     ->options(Comida::TIPOS)
                     ->native(false)
-                    ->required(),
+                    ->placeholder('Cualquiera'),
 
                 TextInput::make('nota')
                     ->label('Nota')

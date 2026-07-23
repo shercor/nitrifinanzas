@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Productos\Schemas;
 
 use App\Models\Producto;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -18,6 +19,24 @@ class ProductoForm
                     ->required()
                     ->maxLength(255),
 
+                FileUpload::make('imagen')
+                    ->label('Imagen')
+                    ->helperText('Opcional. Se recorta a cuadrado antes de guardar.')
+                    ->image()
+                    ->disk('public')
+                    ->directory('productos')
+                    ->visibility('public')
+                    ->imageEditor()
+                    ->imageAspectRatio('1:1')
+                    ->automaticallyOpenImageEditorForAspectRatio()
+                    ->imagePreviewHeight('150'),
+
+                TextInput::make('link_referencia')
+                    ->label('Link de referencia')
+                    ->helperText('Opcional. URL externa donde ver/comprar el producto.')
+                    ->url()
+                    ->maxLength(2048),
+
                 Select::make('categoria')
                     ->label('Categoría')
                     ->options(Producto::CATEGORIAS)
@@ -32,46 +51,37 @@ class ProductoForm
                     ->native(false)
                     ->required(),
 
-                // Valores nutricionales POR la porción de referencia.
-                TextInput::make('porcion_nutricional')
-                    ->label('Porción de referencia (macros)')
-                    ->helperText('Los macros de abajo son POR esta cantidad (ej. por 100 g).')
-                    ->numeric()
-                    ->minValue(1)
-                    ->default(100)
-                    ->required(),
-
                 TextInput::make('tamano_porcion')
                     ->label('Tamaño de una porción')
-                    ->helperText('Tu ración habitual, en la unidad del producto. Base del costo y las calorías por porción.')
+                    ->helperText('Tu ración habitual, en la unidad del producto. Los macros de abajo son POR esta porción.')
                     ->numeric()
                     ->minValue(0.01)
                     ->default(100)
                     ->required(),
 
                 TextInput::make('calorias')
-                    ->label('Calorías')
+                    ->label('Calorías (por porción)')
                     ->numeric()
                     ->minValue(0)
                     ->default(0)
                     ->required(),
 
                 TextInput::make('proteinas')
-                    ->label('Proteínas (g)')
+                    ->label('Proteínas (g, por porción)')
                     ->numeric()
                     ->minValue(0)
                     ->default(0)
                     ->required(),
 
                 TextInput::make('carbohidratos')
-                    ->label('Carbohidratos (g)')
+                    ->label('Carbohidratos (g, por porción)')
                     ->numeric()
                     ->minValue(0)
                     ->default(0)
                     ->required(),
 
                 TextInput::make('grasas')
-                    ->label('Grasas (g)')
+                    ->label('Grasas (g, por porción)')
                     ->numeric()
                     ->minValue(0)
                     ->default(0)

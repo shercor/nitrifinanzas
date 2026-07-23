@@ -40,7 +40,7 @@ Definidos en `.env`. Si no hay conflicto, puedes volver a los por defecto de Sai
 ## Convenciones
 
 - Nombres de tablas, columnas y modelos **en español** (`productos`, `comidas`,
-  `detalle_comidas`).
+  `detalle_comidas`, `plan_comidas`).
 - Localización chilena: locale `es`, timezone `America/Santiago`, dinero en **CLP sin
   decimales** (ej. `$6.990`). El formato CLP se hace con `->money('CLP', locale: 'es_CL')`
   en las columnas de Filament.
@@ -49,13 +49,39 @@ Definidos en `.env`. Si no hay conflicto, puedes volver a los por defecto de Sai
 
 - **Precio actual único** por producto (sin historial de compras). Se guarda lo pagado
   (`precio_total`) por una `cantidad_comprada`.
-- Macros y precio se guardan **por una cantidad de referencia** (`porcion_nutricional`).
-  Calorías, proteínas y costo de cada porción y de cada comida se **CALCULAN** con
-  accessors (`app/Models/*.php`), **no se persisten**.
+- Macros (`calorias`, `proteinas`, `carbohidratos`, `grasas`) se guardan **directamente
+  por una porción** (`tamano_porcion`), sin cantidad de referencia intermedia — evita el
+  doble factor de escala que causaba resultados incorrectos. El precio sí usa una base
+  distinta (`precio_total` / `cantidad_comprada`, ver más abajo). Calorías, proteínas y
+  costo de cada detalle y de cada comida se **CALCULAN** con accessors
+  (`app/Models/*.php`), **no se persisten**.
 - `categoria` del producto = qué ES el alimento (proteína, carbohidrato…), una sola por
-  producto y **nullable**. La ocasión de uso la da la comida (`tipo`), no el producto.
+  producto y **nullable**. La ocasión de uso la da el slot del plan, no el producto.
+- Una **comida es un plato reutilizable con nombre** ("Arroz con pollo") y **no tiene
+  fecha**: la fecha vive en `plan_comidas`, que la referencia en un día + slot. Así el
+  mismo plato se repite en varios días sin duplicar datos. `comidas.tipo` quedó como
+  **momento sugerido opcional**: solo ordena las sugerencias del selector; el momento
+  real lo define el `slot`.
+- Los 5 momentos del día están en `PlanComida::SLOTS` (`desayuno`, `colacion_am`,
+  `almuerzo`, `colacion_pm`, `cena`). La regla "1 desayuno, 1 almuerzo, 1 once/cena y
+  2 colaciones" **la garantiza la base de datos** con el índice único `(fecha, slot)`,
+  no la UI.
+- `PlanComida::fecha` usa un `Attribute` propio que guarda `Y-m-d`, **no** el cast `date`
+  de Eloquent: ese escribiría `Y-m-d H:i:s`, que MariaDB trunca pero SQLite (los tests)
+  guarda literal, rompiendo el índice único y las búsquedas por fecha.
+- Al mover un casillero sobre otro ocupado se **permutan los `comida_id`**, nunca las
+  filas: mover filas chocaría con el índice único `(fecha, slot)`.
 - App de **un solo usuario**: `User` implementa `FilamentUser::canAccessPanel()` (devuelve
   `true`); solo existe el admin. No hay multi-tenancy.
+- `imagen` y `link_referencia` en `productos` son **opcionales**. La imagen se sube al
+  disco `public` (`storage/app/public/productos`, requiere `storage:link`) y se recorta a
+  cuadrado en el editor de Filament (`imageAspectRatio('1:1')` +
+  `automaticallyOpenImageEditorForAspectRatio()`); en las tablas se muestra con
+  `ImageColumn` (`object-fit: cover` por defecto en Filament, nunca se estira). Si no hay
+  imagen, se usa `Producto::imagenPorDefectoUrl()` — punto único de extensión para cuando
+  se agreguen íconos predeterminados seleccionables. `link_referencia` se abre solo tras
+  confirmar en un modal (`Action::requiresConfirmation()` en `ProductosTable`), avisando
+  que se sale del sitio.
 
 ## Estructura Filament v5
 
@@ -64,6 +90,20 @@ Cada recurso vive en `app/Filament/Resources/<Recurso>/` y separa:
 - `Tables/<Recurso>Table.php` — la tabla.
 - `Pages/` — List/Create/Edit.
 - `RelationManagers/` — p. ej. `DetallesRelationManager` (productos de una comida).
+
+La **planificación semanal** no es un recurso sino una página Livewire:
+`app/Filament/Pages/PlanificacionSemanal.php` +
+`resources/views/filament/pages/planificacion-semanal.blade.php`.
+
+El panel **no tiene un tema Filament propio**, así que el CSS compilado de Filament no
+incluye utilidades de Tailwind arbitrarias (`grid-cols-7` y compañía no existen ahí). Por
+eso la vista del plan trae su **CSS plano propio** con prefijo `.ps-*` y variables que
+cambian bajo `.dark`. Si algún día se agrega un tema (`make:filament-theme`), ese CSS se
+puede migrar a utilidades.
+
+El drag & drop usa la **API nativa de HTML5** con Alpine (sin librerías): arrastrar mueve,
+con <kbd>Alt</kbd>/<kbd>Ctrl</kbd> copia. En móvil no hay arrastre — la grilla se cambia
+por una lista apilada por día y se asigna tocando (`@media (max-width: 900px)`).
 
 Las opciones de los `Select` (categorías, unidades, tipos) están centralizadas como
 constantes en los modelos: `Producto::CATEGORIAS`, `Producto::UNIDADES`, `Comida::TIPOS`.

@@ -15,17 +15,17 @@ class ComidasTable
     {
         return $table
             // Eager load para que los totales calculados no disparen N+1.
-            ->modifyQueryUsing(fn ($query) => $query->with('detalles.producto'))
+            ->modifyQueryUsing(fn ($query) => $query->with('detalles.producto')->withCount('planes'))
             ->columns([
-                TextColumn::make('fecha')
-                    ->label('Fecha')
-                    ->date()
+                TextColumn::make('nombre')
+                    ->label('Plato')
+                    ->searchable()
                     ->sortable(),
 
                 TextColumn::make('tipo')
-                    ->label('Tipo')
+                    ->label('Momento sugerido')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => Comida::TIPOS[$state] ?? $state),
+                    ->formatStateUsing(fn (?string $state): string => Comida::TIPOS[$state] ?? '—'),
 
                 // Totales calculados (accessors), no persistidos.
                 TextColumn::make('calorias_totales')
@@ -39,6 +39,15 @@ class ComidasTable
                 TextColumn::make('costo_total')
                     ->label('Costo')
                     ->money(currency: 'CLP', locale: 'es_CL'),
+
+                // Cuántas veces está asignado el plato en el plan semanal.
+                TextColumn::make('planes_count')
+                    ->label('En el plan')
+                    ->badge()
+                    ->color(fn (int $state): string => $state > 0 ? 'success' : 'gray')
+                    ->formatStateUsing(fn (int $state): string => $state === 0
+                        ? 'Sin asignar'
+                        : $state.' '.($state === 1 ? 'día' : 'días')),
 
                 TextColumn::make('nota')
                     ->label('Nota')
@@ -57,7 +66,7 @@ class ComidasTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->defaultSort('fecha', 'desc')
+            ->defaultSort('nombre')
             ->filters([
                 //
             ])

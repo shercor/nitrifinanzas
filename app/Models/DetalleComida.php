@@ -28,25 +28,18 @@ class DetalleComida extends Model
     }
 
     /**
-     * Factor = cuántas "porciones de referencia" representa la cantidad consumida.
+     * calorias/proteinas del producto están definidas POR PORCIÓN (tamano_porcion),
+     * así que se escalan por el número de porciones consumidas.
      * Todos los accessors guardan contra división por cero y contra el producto ausente.
      */
     public function getCaloriasAttribute(): float
     {
-        $porcion = $this->producto?->porcion_nutricional ?? 0;
-
-        return $porcion > 0
-            ? $this->producto->calorias * ($this->cantidad / $porcion)
-            : 0.0;
+        return ($this->producto?->calorias ?? 0) * $this->porciones;
     }
 
     public function getProteinasAttribute(): float
     {
-        $porcion = $this->producto?->porcion_nutricional ?? 0;
-
-        return $porcion > 0
-            ? $this->producto->proteinas * ($this->cantidad / $porcion)
-            : 0.0;
+        return ($this->producto?->proteinas ?? 0) * $this->porciones;
     }
 
     public function getCostoAttribute(): float

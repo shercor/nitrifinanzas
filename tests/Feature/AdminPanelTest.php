@@ -26,7 +26,7 @@ class AdminPanelTest extends TestCase
     {
         return Producto::create(array_merge([
             'nombre' => 'Pollo', 'categoria' => 'proteina', 'unidad' => 'g',
-            'porcion_nutricional' => 100, 'calorias' => 165, 'proteinas' => 31,
+            'calorias' => 165, 'proteinas' => 31,
             'carbohidratos' => 0, 'grasas' => 3.6, 'precio_total' => 6990,
             'cantidad_comprada' => 1000,
         ], $overrides));
@@ -47,11 +47,20 @@ class AdminPanelTest extends TestCase
             ->assertSee('Pollo');
     }
 
+    public function test_el_formulario_de_producto_con_imagen_y_link_carga(): void
+    {
+        $this->actingAs($this->admin());
+        $producto = $this->producto(['link_referencia' => 'https://example.com/pollo']);
+
+        $this->get('/admin/productos/create')->assertOk();
+        $this->get("/admin/productos/{$producto->id}/edit")->assertOk();
+    }
+
     public function test_el_listado_de_comidas_renderiza_con_totales(): void
     {
         $this->actingAs($this->admin());
         $producto = $this->producto();
-        $comida = Comida::create(['fecha' => now(), 'tipo' => 'almuerzo']);
+        $comida = Comida::create(['nombre' => 'Plato de prueba', 'tipo' => 'almuerzo']);
         DetalleComida::create([
             'comida_id' => $comida->id, 'producto_id' => $producto->id, 'cantidad' => 200,
         ]);
@@ -64,7 +73,7 @@ class AdminPanelTest extends TestCase
     {
         $this->actingAs($this->admin());
         $producto = $this->producto();
-        $comida = Comida::create(['fecha' => now(), 'tipo' => 'cena']);
+        $comida = Comida::create(['nombre' => 'Plato de prueba', 'tipo' => 'cena']);
         DetalleComida::create([
             'comida_id' => $comida->id, 'producto_id' => $producto->id, 'cantidad' => 150,
         ]);
@@ -76,7 +85,7 @@ class AdminPanelTest extends TestCase
     {
         $this->actingAs($this->admin());
         $producto = $this->producto(['tamano_porcion' => 150]);
-        $comida = Comida::create(['fecha' => now(), 'tipo' => 'almuerzo']);
+        $comida = Comida::create(['nombre' => 'Plato de prueba', 'tipo' => 'almuerzo']);
 
         Livewire::test(DetallesRelationManager::class, [
             'ownerRecord' => $comida,
@@ -96,7 +105,7 @@ class AdminPanelTest extends TestCase
     {
         $this->actingAs($this->admin());
         $producto = $this->producto(['tamano_porcion' => 150]);
-        $comida = Comida::create(['fecha' => now(), 'tipo' => 'cena']);
+        $comida = Comida::create(['nombre' => 'Plato de prueba', 'tipo' => 'cena']);
 
         Livewire::test(DetallesRelationManager::class, [
             'ownerRecord' => $comida,

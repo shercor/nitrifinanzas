@@ -28,9 +28,10 @@ class Producto extends Model
 
     protected $fillable = [
         'nombre',
+        'imagen',
+        'link_referencia',
         'categoria',
         'unidad',
-        'porcion_nutricional',
         'tamano_porcion',
         'calorias',
         'proteinas',
@@ -41,7 +42,6 @@ class Producto extends Model
     ];
 
     protected $casts = [
-        'porcion_nutricional' => 'float',
         'tamano_porcion' => 'float',
         'calorias' => 'float',
         'proteinas' => 'float',
@@ -77,21 +77,12 @@ class Producto extends Model
     }
 
     /**
-     * Calorías de UNA porción, escalando los macros (que están por porcion_nutricional)
-     * al tamaño de la porción.
+     * Imagen a mostrar cuando el producto no tiene una propia.
+     * Único punto de extensión para cuando se agreguen íconos predeterminados
+     * seleccionables (ej. por categoría) en vez de un solo genérico.
      */
-    public function getCaloriasPorPorcionAttribute(): float
+    public static function imagenPorDefectoUrl(): string
     {
-        return $this->porcion_nutricional > 0
-            ? $this->calorias * ($this->tamano_porcion / $this->porcion_nutricional)
-            : 0.0;
-    }
-
-    /** Proteínas de UNA porción (mismo escalado que las calorías). */
-    public function getProteinasPorPorcionAttribute(): float
-    {
-        return $this->porcion_nutricional > 0
-            ? $this->proteinas * ($this->tamano_porcion / $this->porcion_nutricional)
-            : 0.0;
+        return asset('images/producto-placeholder.svg');
     }
 }

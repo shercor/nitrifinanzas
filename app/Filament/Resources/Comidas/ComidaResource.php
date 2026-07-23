@@ -22,6 +22,10 @@ class ComidaResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    protected static ?string $recordTitleAttribute = 'nombre';
+
+    protected static ?string $navigationLabel = 'Comidas (platos)';
+
     public static function form(Schema $schema): Schema
     {
         return ComidaForm::configure($schema);

@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\Productos\Tables;
 
 use App\Models\Producto;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -15,6 +17,13 @@ class ProductosTable
     {
         return $table
             ->columns([
+                ImageColumn::make('imagen')
+                    ->label('')
+                    ->disk('public')
+                    ->imageSize(48)
+                    ->square()
+                    ->defaultImageUrl(Producto::imagenPorDefectoUrl()),
+
                 TextColumn::make('nombre')
                     ->label('Nombre')
                     ->searchable()
@@ -36,14 +45,8 @@ class ProductosTable
                     ->numeric()
                     ->sortable(),
 
-                TextColumn::make('porcion_nutricional')
-                    ->label('Ref. macros')
-                    ->numeric()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-
                 TextColumn::make('calorias')
-                    ->label('Calorías')
+                    ->label('Calorías / porción')
                     ->numeric()
                     ->sortable(),
 
@@ -74,11 +77,6 @@ class ProductosTable
                     ->label('Costo / porción')
                     ->money(currency: 'CLP', locale: 'es_CL'),
 
-                TextColumn::make('calorias_por_porcion')
-                    ->label('Cal. / porción')
-                    ->numeric(decimalPlaces: 0)
-                    ->toggleable(isToggledHiddenByDefault: true),
-
                 // Costo por unidad de medida (base del cálculo), disponible pero oculto.
                 TextColumn::make('costo_por_unidad')
                     ->label('Costo / unidad')
@@ -102,6 +100,17 @@ class ProductosTable
                 //
             ])
             ->recordActions([
+                Action::make('abrirReferencia')
+                    ->label('Referencia')
+                    ->icon('heroicon-o-arrow-top-right-on-square')
+                    ->color('gray')
+                    ->visible(fn (Producto $record): bool => filled($record->link_referencia))
+                    ->url(fn (Producto $record): ?string => $record->link_referencia)
+                    ->openUrlInNewTab()
+                    ->requiresConfirmation()
+                    ->modalHeading('Vas a salir del sitio')
+                    ->modalDescription('Este enlace abre una página externa que no controlamos. ¿Quieres continuar?')
+                    ->modalSubmitActionLabel('Sí, abrir'),
                 EditAction::make(),
             ])
             ->toolbarActions([
