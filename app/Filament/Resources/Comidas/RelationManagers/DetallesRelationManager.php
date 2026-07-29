@@ -29,7 +29,12 @@ class DetallesRelationManager extends RelationManager
             ->components([
                 Select::make('producto_id')
                     ->label('Producto')
-                    ->relationship('producto', 'nombre')
+                    // Solo productos propios o universales; no los privados de otros.
+                    ->relationship(
+                        'producto',
+                        'nombre',
+                        fn ($query) => $query->visiblesPara(auth()->id()),
+                    )
                     ->searchable()
                     ->preload()
                     ->live()

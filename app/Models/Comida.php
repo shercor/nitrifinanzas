@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PerteneceAUsuario;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Comida extends Model
 {
+    use PerteneceAUsuario;
+
     /**
      * Momento sugerido para el plato. Es solo una ayuda para filtrar al armar el
      * plan; el momento real lo define el slot en PlanComida. Ver PlanComida::SLOTS.
@@ -18,6 +21,7 @@ class Comida extends Model
     public const TIPOS = PlanComida::SLOTS;
 
     protected $fillable = [
+        'user_id',
         'nombre',
         'tipo',
         'nota',

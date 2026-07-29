@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PerteneceAUsuario;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Producto extends Model
 {
+    use PerteneceAUsuario;
+
     /** Qué ES el alimento. Etiquetas para los Select de Filament. */
     public const CATEGORIAS = [
         'proteina' => 'Proteína',
@@ -27,6 +30,7 @@ class Producto extends Model
     ];
 
     protected $fillable = [
+        'user_id',
         'nombre',
         'imagen',
         'link_referencia',

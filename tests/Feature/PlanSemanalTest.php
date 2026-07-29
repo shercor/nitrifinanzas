@@ -101,6 +101,8 @@ class PlanSemanalTest extends TestCase
 
     public function test_la_base_de_datos_impide_dos_comidas_en_el_mismo_casillero(): void
     {
+        // El índice único es (user_id, fecha, slot): sin dueño no colisiona.
+        $this->actingAs(User::factory()->create());
         $primera = $this->comida('Primera');
         $segunda = $this->comida('Segunda');
         $lunes = $this->lunes();

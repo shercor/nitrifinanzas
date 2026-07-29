@@ -120,26 +120,27 @@ class PlanificacionSemanal extends Page
 
     // -------------------------------------------------------------- casilleros
 
-    /** Ocupa un casillero; el índice único (fecha, slot) reemplaza lo que hubiera. */
+    /** Ocupa un casillero; el índice único (user_id, fecha, slot) reemplaza lo que hubiera. */
     public function asignarEn(string $fecha, string $slot, int $comidaId): void
     {
         if (! array_key_exists($slot, PlanComida::SLOTS)) {
             return;
         }
 
-        if (! Comida::whereKey($comidaId)->exists()) {
+        // Solo se puede asignar una comida visible: propia o universal.
+        if (! Comida::whereKey($comidaId)->visiblesPara(auth()->id())->exists()) {
             return;
         }
 
         PlanComida::updateOrCreate(
-            ['fecha' => $fecha, 'slot' => $slot],
+            ['user_id' => auth()->id(), 'fecha' => $fecha, 'slot' => $slot],
             ['comida_id' => $comidaId],
         );
     }
 
     public function quitar(int $planId): void
     {
-        PlanComida::whereKey($planId)->delete();
+        PlanComida::whereKey($planId)->where('user_id', auth()->id())->delete();
     }
 
     /**
@@ -153,7 +154,7 @@ class PlanificacionSemanal extends Page
             return;
         }
 
-        $plan = PlanComida::find($planId);
+        $plan = PlanComida::where('user_id', auth()->id())->find($planId);
 
         if (! $plan) {
             return;
@@ -165,7 +166,10 @@ class PlanificacionSemanal extends Page
             return;
         }
 
-        $destino = PlanComida::where('fecha', $fecha)->where('slot', $slot)->first();
+        $destino = PlanComida::where('user_id', auth()->id())
+            ->where('fecha', $fecha)
+            ->where('slot', $slot)
+            ->first();
 
         if ($destino && $destino->id === $plan->id) {
             return; // soltado sobre sí mismo
@@ -186,7 +190,7 @@ class PlanificacionSemanal extends Page
 
     public function limpiarDia(string $fecha): void
     {
-        $borradas = PlanComida::where('fecha', $fecha)->delete();
+        $borradas = PlanComida::where('user_id', auth()->id())->where('fecha', $fecha)->delete();
 
         if ($borradas > 0) {
             Notification::make()
@@ -200,10 +204,11 @@ class PlanificacionSemanal extends Page
     {
         $inicio = $this->lunes();
 
-        $planes = PlanComida::whereBetween('fecha', [
-            $inicio->toDateString(),
-            $inicio->copy()->addDays(6)->toDateString(),
-        ])->get();
+        $planes = PlanComida::where('user_id', auth()->id())
+            ->whereBetween('fecha', [
+                $inicio->toDateString(),
+                $inicio->copy()->addDays(6)->toDateString(),
+            ])->get();
 
         if ($planes->isEmpty()) {
             Notification::make()
@@ -216,7 +221,11 @@ class PlanificacionSemanal extends Page
 
         foreach ($planes as $plan) {
             PlanComida::updateOrCreate(
-                ['fecha' => $plan->fecha->copy()->addWeek()->toDateString(), 'slot' => $plan->slot],
+                [
+                    'user_id' => auth()->id(),
+                    'fecha' => $plan->fecha->copy()->addWeek()->toDateString(),
+                    'slot' => $plan->slot,
+                ],
                 ['comida_id' => $plan->comida_id],
             );
         }
@@ -229,10 +238,11 @@ class PlanificacionSemanal extends Page
 
     // ----------------------------------------------------------------- lectura
 
-    /** Todas las comidas disponibles, con lo necesario para calcular totales. */
+    /** Comidas disponibles (propias + universales), con lo necesario para los totales. */
     private function comidas(): Collection
     {
         return $this->memoComidas ??= Comida::query()
+            ->visiblesPara(auth()->id())
             ->with('detalles.producto')
             ->orderBy('nombre')
             ->get();
@@ -275,6 +285,7 @@ class PlanificacionSemanal extends Page
         $hoy = Carbon::today()->toDateString();
 
         $planes = PlanComida::query()
+            ->where('user_id', auth()->id())
             ->with('comida.detalles.producto')
             ->whereBetween('fecha', [
                 $inicio->toDateString(),

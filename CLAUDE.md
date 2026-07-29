@@ -64,15 +64,31 @@ Definidos en `.env`. Si no hay conflicto, puedes volver a los por defecto de Sai
   real lo define el `slot`.
 - Los 5 momentos del día están en `PlanComida::SLOTS` (`desayuno`, `colacion_am`,
   `almuerzo`, `colacion_pm`, `cena`). La regla "1 desayuno, 1 almuerzo, 1 once/cena y
-  2 colaciones" **la garantiza la base de datos** con el índice único `(fecha, slot)`,
-  no la UI.
+  2 colaciones" **la garantiza la base de datos** con el índice único
+  `(user_id, fecha, slot)`, no la UI. El índice es **por usuario**: cada persona tiene su
+  propio casillero de cada día+slot.
 - `PlanComida::fecha` usa un `Attribute` propio que guarda `Y-m-d`, **no** el cast `date`
   de Eloquent: ese escribiría `Y-m-d H:i:s`, que MariaDB trunca pero SQLite (los tests)
   guarda literal, rompiendo el índice único y las búsquedas por fecha.
 - Al mover un casillero sobre otro ocupado se **permutan los `comida_id`**, nunca las
-  filas: mover filas chocaría con el índice único `(fecha, slot)`.
-- App de **un solo usuario**: `User` implementa `FilamentUser::canAccessPanel()` (devuelve
-  `true`); solo existe el admin. No hay multi-tenancy.
+  filas: mover filas chocaría con el índice único `(user_id, fecha, slot)`.
+- App **multiusuario con contenido propio + universal**: `productos`, `comidas` y
+  `plan_comidas` tienen `user_id`. En productos y comidas es **nullable**: `NULL` = ítem
+  **universal** (sin dueño, visible para todos — ej. huevo, manzana; así los siembra el
+  seeder, que corre sin sesión). Los planes **siempre** tienen dueño (no hay planes
+  universales). El registro es **público** (`->registration()` en el panel); cualquiera
+  crea su cuenta. `canAccessPanel()` sigue devolviendo `true` (no hay roles). No hay
+  multi-tenancy de Filament: el aislamiento se hace por consulta, no por tenant.
+  - **Dueño automático:** el trait `App\Models\Concerns\PerteneceAUsuario` (en `Producto` y
+    `Comida`) asigna `user_id = auth()->id()` al crear si hay sesión, expone `usuario()`,
+    `esUniversal()` y el scope `visiblesPara($userId)` (lo propio **+** lo universal).
+    `PlanComida` hace lo mismo en su `booted()` pero sin universal.
+  - **Solo lectura de lo universal:** `ProductoPolicy` / `ComidaPolicy` — `view` permite lo
+    propio y lo universal; `update`/`delete` **solo lo propio**. Filament oculta los botones
+    de editar/borrar en los universales automáticamente (auto-discovery de policies).
+  - **Scoping:** `ProductoResource`/`ComidaResource::getEloquentQuery()`, el selector de
+    productos del `DetallesRelationManager` y **todas** las consultas de
+    `PlanificacionSemanal` filtran por `visiblesPara(auth()->id())` / `user_id`.
 - `imagen` y `link_referencia` en `productos` son **opcionales**. La imagen se sube al
   disco `public` (`storage/app/public/productos`, requiere `storage:link`) y se recorta a
   cuadrado en el editor de Filament (`imageAspectRatio('1:1')` +
@@ -94,6 +110,21 @@ Cada recurso vive en `app/Filament/Resources/<Recurso>/` y separa:
 La **planificación semanal** no es un recurso sino una página Livewire:
 `app/Filament/Pages/PlanificacionSemanal.php` +
 `resources/views/filament/pages/planificacion-semanal.blade.php`.
+
+La **compra semanal** es otra página Livewire (`app/Filament/Pages/CompraSemanal.php` +
+`resources/views/filament/pages/compra-semanal.blade.php`, CSS propio con prefijo
+`.cs-*`). Agrega los productos de todo lo planificado de la semana (del usuario actual) y
+calcula, por producto:
+- **cantidad necesaria** (suma de `detalle.cantidad`),
+- **paquetes a comprar** = `ceil(cantidad / cantidad_comprada)` (solo se compra entero),
+- **gasto real** = `paquetes × precio_total` (lo que pagas en el super),
+- **costo consumido** = `cantidad × costo_por_unidad` (proporcional, de referencia).
+
+El usuario **desmarca** con checkbox lo que ya tiene en casa; eso se **recuerda por
+semana** en la tabla `compra_omisiones` (`user_id` + `inicio_semana` (lunes, `Y-m-d`) +
+`producto_id`, único). Una fila = producto omitido esa semana; su ausencia = a comprar.
+`CompraOmision::inicio_semana` usa el mismo `Attribute` `Y-m-d` que `PlanComida::fecha`,
+por el mismo motivo (SQLite en los tests). Los totales suman solo lo que sigue marcado.
 
 El panel **no tiene un tema Filament propio**, así que el CSS compilado de Filament no
 incluye utilidades de Tailwind arbitrarias (`grid-cols-7` y compañía no existen ahí). Por

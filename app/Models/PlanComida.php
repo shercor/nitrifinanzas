@@ -38,10 +38,29 @@ class PlanComida extends Model
     ];
 
     protected $fillable = [
+        'user_id',
         'fecha',
         'slot',
         'comida_id',
     ];
+
+    /**
+     * Un plan siempre pertenece al usuario que lo arma (nunca es universal).
+     * Se asigna el usuario autenticado al crear si no viene explícito.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (PlanComida $plan): void {
+            if (empty($plan->user_id) && auth()->check()) {
+                $plan->user_id = auth()->id();
+            }
+        });
+    }
+
+    public function usuario(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 
     /**
      * Se guarda siempre como 'Y-m-d'. El cast 'date' de Eloquent escribiría

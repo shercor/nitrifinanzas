@@ -28,6 +28,9 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            // App multiusuario: cada quien crea su cuenta y ve sus propios
+            // productos/comidas, además de los universales (sin dueño).
+            ->registration()
             ->colors([
                 'primary' => Color::Amber,
             ])

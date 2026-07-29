@@ -46,7 +46,10 @@ class ComidaResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         // Eager load para los totales calculados (calorías/proteínas/costo).
-        return parent::getEloquentQuery()->with('detalles.producto');
+        // Scope: solo las comidas del usuario actual y las universales (sin dueño).
+        return parent::getEloquentQuery()
+            ->visiblesPara(auth()->id())
+            ->with('detalles.producto');
     }
 
     public static function getPages(): array
